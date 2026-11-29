@@ -13,3 +13,6 @@ tests/e2e/tangkapan/
 .env
 .env.*
 !.env.example
+
+# Log server lokal
+log-server.txt

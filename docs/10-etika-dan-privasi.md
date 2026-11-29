@@ -8,7 +8,7 @@ Pengguna aplikasi adalah **anak di bawah umur** (13–14 tahun), jadi perlindung
 |---|---|
 | Minimisasi data | Tidak meminta email, nomor HP, foto, atau lokasi. Nama panggilan diminta hanya untuk sapaan, disimpan terpisah di perangkat (`polaku:nama`), dan **tidak pernah** ikut diekspor atau dikirim ke server |
 | Data di perangkat | Progres disimpan di IndexedDB perangkat, tidak dikirim ke server |
-| Tanpa pelacak | Tanpa iklan, tanpa analytics pihak ketiga, tanpa SDK media sosial |
+| Tanpa pelacak | Tanpa iklan, tanpa analytics pihak ketiga, tanpa SDK media sosial. Pengecualian opsional: fitur AI Tanya PolaKu (§5), mati secara bawaan |
 | Kode, bukan nama | Untuk penelitian, peneliti mengisi kode siswa (S01, S02, …) di perangkat |
 | Transparansi | Halaman "Tentang" menjelaskan data apa yang disimpan dan cara menghapusnya |
 | Kendali pengguna | Tombol "Hapus semua data saya" |
@@ -33,3 +33,18 @@ Pengguna aplikasi adalah **anak di bawah umur** (13–14 tahun), jadi perlindung
 - Akun dibuat oleh guru (kode kelas), bukan pendaftaran mandiri oleh siswa.
 - Buat kebijakan privasi tertulis (wajib untuk Google Play kategori anak/*Families Policy*).
 - Enkripsi koneksi (HTTPS) dan batasi akses data per kelas.
+
+## 5. Fitur AI "Tanya PolaKu" (Cloudflare Workers AI / DeepSeek)
+
+Fitur ini **mengirim data ke layanan pihak ketiga**, sehingga menjadi pengecualian dari prinsip "data hanya di perangkat". Karena itu fitur ini mati secara bawaan dan hanya bisa diaktifkan peneliti di server. Penyedia bawaan adalah **Cloudflare Workers AI** (gratis), yang menyatakan konten pelanggan tidak dipakai untuk melatih AI generatif. DeepSeek (berbayar) tersedia sebagai pilihan lain.
+
+| Dikirim ke penyedia AI | TIDAK dikirim |
+|---|---|
+| Teks soal, barisan, pilihan, kunci jawaban (untuk membimbing; disaring agar tidak disebutkan), petunjuk, jawaban terakhir siswa, dan pesan yang diketik siswa | Nama panggilan (diganti "teman" sebelum dikirim), kode siswa, progres, data penelitian, alamat IP perangkat siswa (permintaan dikirim oleh server) |
+
+Sebelum dipakai bersama siswa:
+- [ ] Cantumkan pemakaian layanan AI pihak ketiga dalam **lembar persetujuan orang tua/wali**.
+- [ ] Baca kebijakan privasi penyedia (lokasi dan lama penyimpanan data) serta lisensi model yang dipakai.
+- [ ] Ingatkan siswa agar tidak menulis nama atau data pribadi (pengingat ini juga tampil di aplikasi).
+- [ ] Laporkan fitur ini dalam metodologi penelitian, karena bantuan AI dapat memengaruhi data penggunaan petunjuk dan beban kognitif.
+- [ ] **Jangan memakai Gemini API** untuk fitur siswa: ketentuannya melarang aplikasi yang kemungkinan diakses pengguna di bawah 18 tahun.

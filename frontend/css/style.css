@@ -59,7 +59,8 @@ body {
   line-height: 1.55;
   color: var(--teks);
   background: transparent;
-  padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+  /* ruang untuk navigasi bawah + tombol Tanya mengambang, agar konten terakhir tidak tertutup */
+  padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px));
 }
 /* Latar gradasi pink → ungu → biru yang sangat lembut (lapisan tetap, juga berfungsi di iOS) */
 body::before {
@@ -106,7 +107,7 @@ button, .tombol, summary, .nav-bawah a, .menu-item { -webkit-user-select: none; 
 @media (pointer: coarse) {
   /* keyboard HP terbuka: navigasi bawah hanya disembunyikan (visibility), TIDAK mengubah tata letak,
      karena perubahan tata letak saat mengetuk tombol membuat ketukan meleset */
-  body.mengetik .nav-bawah { visibility: hidden; }
+  body.mengetik .nav-bawah, body.mengetik .fab-tanya { visibility: hidden; }
 }
 .aksi, .umpan-area, .langkah-kosong { scroll-margin-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); scroll-margin-top: 16px; }
 
@@ -452,6 +453,44 @@ span.kata { cursor: default; }
 .toast > span { flex: 1; }
 .toast .tombol { background: #fff; color: var(--primary-gelap); border-color: #fff; box-shadow: none; }
 .toast-tutup { width: 44px; height: 44px; border: none; background: transparent; color: #fff; font-size: 1.1rem; cursor: pointer; border-radius: 50%; }
+
+/* ---------- Tanya PolaKu (AI) ---------- */
+.tutor-tempat:empty { display: none; }
+.panel-tanya { margin: 8px 0; }
+.obrolan { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; padding: 4px 2px; }
+.gelembung { max-width: 88%; padding: 8px 12px; border-radius: 16px; line-height: 1.45; }
+.gelembung p { margin: 2px 0 0; white-space: pre-wrap; }
+.gelembung-siapa { font-size: .75rem; font-weight: 800; color: var(--teks-lembut); }
+.gelembung-assistant { align-self: flex-start; background: var(--ungu-50); border: 1px solid var(--ungu-200); border-bottom-left-radius: 4px; }
+.gelembung-user { align-self: flex-end; background: var(--biru-100); border: 1px solid var(--biru-200); border-bottom-right-radius: 4px; }
+.gelembung-tunggu p { color: var(--teks-lembut); font-style: italic; }
+.obrolan-kirim { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; }
+.obrolan-kirim .isian { flex: 1; }
+.obrolan-galat:empty { display: none; }
+.obrolan-catatan { margin: 6px 0 0; }
+.kartu-tanya { border-color: var(--ungu-200); }
+
+/* ---------- Tombol Tanya mengambang + lembar chat ---------- */
+.fab-tanya {
+  position: fixed; z-index: 12; right: max(16px, calc((100vw - 520px) / 2));
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  display: inline-flex; align-items: center; gap: 6px; min-height: 52px; min-width: 52px; padding: 0 16px;
+  border: none; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, #db2777, #6d28d9); box-shadow: 0 8px 20px rgba(109, 40, 217, .35);
+}
+.fab-tanya span[aria-hidden] { font-size: 1.35rem; }
+.fab-tanya:focus-visible { outline: 3px solid #a78bfa; outline-offset: 3px; }
+.fab-tanya[aria-expanded="true"] { box-shadow: 0 0 0 4px rgba(167, 139, 250, .45), 0 8px 20px rgba(109, 40, 217, .35); }
+.lembar-tanya {
+  position: fixed; z-index: 25; left: 12px; right: 12px; margin: 0 auto; max-width: 520px;
+  bottom: calc(148px + env(safe-area-inset-bottom, 0px)); max-height: min(70vh, 560px); overflow-y: auto;
+  background: #fff; border: 1px solid var(--ungu-200); border-radius: 22px; box-shadow: var(--bayangan-tinggi); padding: 10px 14px 14px;
+  animation: muncul .2s ease-out;
+}
+.lembar-kepala { display: flex; align-items: center; justify-content: space-between; position: sticky; top: -10px; background: #fff; padding: 4px 0; color: var(--judul); }
+.lembar-tutup { width: 44px; height: 44px; border: none; background: var(--ungu-50); border-radius: 50%; font-size: 1.05rem; cursor: pointer; color: var(--judul); }
+.lembar-info { margin: 6px 0 0; }
+@media (max-width: 360px) { .fab-label { display: none; } .fab-tanya { padding: 0; justify-content: center; } }
 
 /* ---------- Halaman sambutan ---------- */
 /* Navigasi bawah disembunyikan agar siswa fokus pada satu tugas (isi nama / mulai). */

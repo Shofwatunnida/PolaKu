@@ -2,6 +2,7 @@ import { h, tombol } from "../ui.js";
 import { muat } from "../storage.js";
 import { ambilKonten, TAHAP } from "../konten.js";
 import { namaAktif } from "../nama.js";
+import { statusAI } from "../ai.js";
 import { bisaPasangOtomatis, pasang, perangkatIOS, sudahTerpasang, saatStatusBerubah } from "../pasang.js";
 
 export async function halamanBeranda() {
@@ -32,6 +33,13 @@ export async function halamanBeranda() {
       h("span", {}, h("strong", {}, "Mulai belajar"), h("br"), h("span", { class: "kecil" }, "Buka modul yang disarankan untukmu")));
   }
 
+  // Kartu "Tanya PolaKu" hanya muncul jika fitur AI diaktifkan di server dan perangkat online.
+  const tempatTanya = h("div");
+  statusAI().then((aktif) => {
+    if (aktif) tempatTanya.append(h("a", { class: "kartu kartu-aksi kartu-tanya", href: "#/tanya" },
+      h("span", { class: "kartu-ikon", "aria-hidden": "true" }, "🤖"),
+      h("span", {}, h("strong", {}, "Tanya PolaKu"), h("br"), h("span", { class: "kecil" }, "Bingung? Tanyakan tentang pola bilangan"))));
+  });
   const kotakPasang = h("div");
   const perbaruiPasang = () => {
     kotakPasang.querySelectorAll(".kotak-pasang").forEach((x) => x.remove());
@@ -69,5 +77,6 @@ export async function halamanBeranda() {
       h("a", { class: "menu-item", href: "#/progres", "data-warna": "pink" }, h("span", { "aria-hidden": "true" }, "📈"), "Progres Saya"),
       h("a", { class: "menu-item", href: "#/tes/awal", "data-warna": "ungu" }, h("span", { "aria-hidden": "true" }, "📝"), tesAwal ? "Ulangi Tes Awal" : "Tes Awal"),
       h("a", { class: "menu-item", href: "#/tes/akhir", "data-warna": "kuning" }, h("span", { "aria-hidden": "true" }, "🏆"), tesAkhir ? "Ulangi Tes Akhir" : "Tes Akhir")),
+    tempatTanya,
     kotakPasang);
 }

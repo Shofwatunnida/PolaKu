@@ -7,7 +7,9 @@ import { halamanProgres } from "./pages/progres.js";
 import { halamanTentang } from "./pages/tentang.js";
 import { siapkanPemasangan, sudahTerpasang } from "./pasang.js";
 import { halamanSambutan } from "./pages/sambutan.js";
+import { halamanTanya } from "./pages/tanya.js";
 import { namaAktif } from "./nama.js";
+import { pasangTombolMengambang, aturTombolMengambang } from "./ai.js";
 
 const utama = document.getElementById("utama");
 
@@ -19,6 +21,7 @@ const rute = [
   { pola: /^\/tes\/(awal|akhir)$/, render: (m) => halamanTes(m[1]), nav: "beranda" },
   { pola: /^\/progres$/, render: () => halamanProgres(), nav: "progres" },
   { pola: /^\/tentang$/, render: () => halamanTentang(), nav: "tentang" },
+  { pola: /^\/tanya$/, render: () => halamanTanya(), nav: "beranda" },
   { pola: /^\/sambutan$/, render: () => halamanSambutan({ ganti: !!namaAktif(), onSelesai: () => { location.hash = "#/"; } }), nav: null, tanpaNav: true },
 ];
 
@@ -41,6 +44,7 @@ async function tampilkan() {
   const jalur = location.hash.replace(/^#/, "") || "/";
   const r = !namaAktif() && jalur !== "/sambutan" ? ruteSambutan(jalur) : rute.find((x) => x.pola && x.pola.test(jalur));
   document.body.classList.toggle("tanpa-nav", !!(r && r.tanpaNav));
+  aturTombolMengambang(namaAktif() ? jalur : "/sambutan", !!(r && r.tanpaNav));
   utama.replaceChildren(h("p", { class: "memuat" }, "Memuat…"));
   try {
     const el = r ? await r.render(r.pola ? jalur.match(r.pola) : null) : h("div", { class: "kartu" }, h("h1", {}, "Halaman tidak ditemukan"), h("a", { href: "#/" }, "Kembali ke beranda"));
@@ -108,16 +112,31 @@ if (sudahTerpasang()) mintaPenyimpananPermanen();
 window.addEventListener("appinstalled", mintaPenyimpananPermanen);
 
 statusOffline();
+pasangTombolMengambang();
 siapkanPemasangan();
 tampilkan();
 
 if ("serviceWorker" in navigator) {
   let sudahDikendalikan = !!navigator.serviceWorker.controller;
+  // Apakah pengguna sudah mulai berinteraksi (mengetuk/mengetik) di halaman ini?
+  let sudahBerinteraksi = false;
+  const tandaiInteraksi = () => { sudahBerinteraksi = true; };
+  ["pointerdown", "keydown"].forEach((t) => document.addEventListener(t, tandaiInteraksi, { once: true, capture: true }));
+  const BATAS_MUAT_ULANG_OTOMATIS = 15000; // ms sejak halaman dibuka
+
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    // Versi baru sudah terpasang di latar belakang. Tawarkan muat ulang (tidak dipaksa,
-    // supaya siswa yang sedang mengerjakan soal tidak terganggu).
-    if (sudahDikendalikan) toast("Versi baru PolaKu sudah siap.", "Muat ulang", () => location.reload());
-    sudahDikendalikan = true;
+    if (!sudahDikendalikan) { sudahDikendalikan = true; return; }   // kunjungan pertama: bukan pembaruan
+    // Versi baru sudah aktif. Jika halaman BARU dibuka dan belum disentuh, muat ulang otomatis sekali
+    // supaya versi baru langsung terlihat. Jika siswa sudah mulai mengerjakan, jangan ganggu:
+    // cukup tampilkan notifikasi.
+    let baruSaja = false;
+    try { baruSaja = Date.now() - Number(sessionStorage.getItem("polaku:muatUlangOtomatis") || 0) < 30000; } catch (e) { /* abaikan */ }
+    if (!sudahBerinteraksi && performance.now() < BATAS_MUAT_ULANG_OTOMATIS && !baruSaja) {
+      try { sessionStorage.setItem("polaku:muatUlangOtomatis", String(Date.now())); } catch (e) { /* abaikan */ }
+      location.reload();
+      return;
+    }
+    toast("Versi baru PolaKu sudah siap.", "Muat ulang", () => location.reload());
   });
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("sw.js").then((reg) => {

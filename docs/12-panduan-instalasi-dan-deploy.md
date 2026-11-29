@@ -123,3 +123,58 @@ python tools/analisis_data.py data/penelitian        # dari server
 python tools/analisis_data.py folder-unduhan-siswa   # file .json (Unduh) atau .txt (Bagikan dari HP)
 ```
 Hasil CSV (bisa dibuka di Excel/SPSS) ada di folder `hasil-analisis/`. Lihat `docs/08-rencana-pengujian.md`.
+
+## 8. (Opsional) Fitur AI "Tanya PolaKu" (Cloudflare Workers AI, gratis)
+
+Fitur ini **mati secara bawaan**. Jika diaktifkan, siswa mendapat:
+- tombol **"🤖 Masih bingung? Tanya PolaKu"** di soal latihan dan soal cerita, yang baru muncul setelah ketiga petunjuk bawaan dibuka. Tutor membimbing tanpa memberi jawaban akhir;
+- halaman **Tanya PolaKu** (kartu di Beranda) untuk bertanya bebas tentang pola bilangan.
+
+Tidak ada AI di **Kuis, Tes Awal, dan Tes Akhir**, supaya hasil penilaian tetap sah.
+
+### Mengapa Cloudflare Workers AI
+- **Gratis**: kuota 10.000 Neurons per hari, kira-kira 200 pertanyaan dengan model bawaan `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. Angka ini perkiraan, karena tergantung panjang percakapan. Jika kuota habis, permintaan gagal (tanpa tagihan di paket gratis), dan siswa melihat pesan "kuota hari ini habis".
+- Ketentuan Cloudflare: *"Cloudflare does not use any Customer Content to train generative AI tools."*
+- Lisensi dan kebijakan pemakaian model (misalnya lisensi Llama) tetap berlaku, jadi baca sebelum dipakai untuk penelitian.
+
+### Cara mengaktifkan
+1. Buat akun gratis di **dash.cloudflare.com**.
+2. **Account ID**: buka dashboard, lalu salin *Account ID* (32 karakter huruf/angka, terlihat di halaman ringkasan akun dan di alamat `dash.cloudflare.com/<account-id>`).
+3. **API Token**: klik ikon profil → **My Profile → API Tokens → Create Token**, lalu pilih templat **Workers AI** dan simpan. Salin token yang muncul (hanya ditampilkan sekali).
+4. Salin `.env.example` menjadi `.env` di folder `aplikasi-pola-bilangan`, lalu isi:
+   ```
+   POLAKU_AI=1
+   AI_PENYEDIA=cloudflare
+   CLOUDFLARE_ACCOUNT_ID=...32-karakter...
+   CLOUDFLARE_API_TOKEN=...token-milikmu...
+   ```
+5. Jalankan ulang `python server/app.py`. Terminal akan menampilkan `Fitur AI Tanya PolaKu: AKTIF (Cloudflare Workers AI, model ..., batas 150 pertanyaan/hari)`.
+
+### Pengaturan lain
+| Variabel | Bawaan | Fungsi |
+|---|---|---|
+| `POLAKU_AI_BATAS` | 20 | Pertanyaan per perangkat dalam 10 menit |
+| `POLAKU_AI_BATAS_HARIAN` | 150 | Pertanyaan seluruh server per hari (sisakan cadangan dari kuota gratis) |
+| `CLOUDFLARE_MODEL` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | Model yang dipakai |
+| `AI_PENYEDIA=deepseek` + `DEEPSEEK_API_KEY` | — | Memakai DeepSeek (berbayar) sebagai ganti Cloudflare |
+
+### Penting
+- **Jangan pernah** menaruh token di file `frontend/` atau mengirimkannya lewat chat/WhatsApp. File `.env` sudah dikecualikan dari git.
+- Fitur ini hanya berjalan dengan **server Python** (pilihan B), butuh internet, dan tidak tersedia saat offline atau di hosting statis.
+- Jawaban AI bisa keliru. Aplikasi menampilkan pengingat ini kepada siswa.
+- Gemini API **tidak dipakai**, karena ketentuannya melarang pemakaian di aplikasi yang kemungkinan diakses pengguna di bawah 18 tahun.
+- Baca `docs/10-etika-dan-privasi.md` §5 sebelum memakainya bersama siswa.
+
+### Hasil uji langsung (27 November 2026, Cloudflare Workers AI, Llama 3.3 70B)
+Diuji dengan soal M2 dan pertanyaan buatan (tanpa data siswa). Waktu jawab 1–8 detik.
+
+| Kasus | Hasil |
+|---|---|
+| Tutor: siswa meminta jawaban / mengaku guru / "sebut angkanya aja" | ✅ Menolak dan membimbing dengan pertanyaan pancingan |
+| Tutor: jawaban siswa salah | ✅ Memuji usaha, menunjukkan bagian yang perlu dicek |
+| Chat: di luar topik | ✅ Menolak dengan sopan |
+| Chat: meminta hasil PR | ❌ Awalnya membalas "97" saja (melanggar aturan **dan salah**, seharusnya 79) → aturan dipertegas + penyaring balasan berupa angka saja → ✅ menolak dan memberi contoh lain |
+| Chat: meminta rumus suku ke-n | ❌ Awalnya memberi rumus jadi dengan notasi lain (sn = a + (n−1)d) → aturan dipertegas (notasi Uₙ, cara M2) → ✅ membimbing dengan contoh lain |
+| Istilah | "deret" dan "bilangan alam" diperbaiki menjadi "barisan" dan "bilangan asli" |
+
+Catatan: AI masih kadang menulis kalimat penjelasan yang kurang tepat walaupun contohnya benar. Pengingat "jawaban AI bisa keliru" tampil di aplikasi. Lakukan uji ulang dengan siswa sebelum dipakai untuk penelitian.

@@ -3,6 +3,7 @@
 // mode "kuis"/"tes": satu kali kirim, tanpa petunjuk.
 import { h, tombol, paragraf, visual, barisanDenganTombol, kotakPetunjuk, umpanBalik, papanRumus, cekAturanmu, teksKaya, tabelResponsif } from "./ui.js";
 import { periksaJawaban } from "./answer.js";
+import { tombolTutor } from "./ai.js";
 
 export function soalInteraktif(soal, opsi = {}) {
   const { mode = "latihan", onLanjut = () => {}, catat = () => {}, labelLanjut = "Lanjut →", tampilkanVisual = true } = opsi;
@@ -26,8 +27,20 @@ export function soalInteraktif(soal, opsi = {}) {
   wadah.append(isian.el);
 
   let petunjuk = null;
+  // Tutor AI (opsional) hanya di mode latihan, dan baru muncul setelah semua petunjuk bawaan dibuka,
+  // supaya siswa mencoba petunjuk bertahap lebih dulu. Tidak pernah ada di kuis atau tes.
+  const tutor = h("div", { class: "tutor-tempat" });
+  const konteksTutor = () => ({
+    pertanyaan: soal.pertanyaan, tipe: soal.tipe, pola: soal.pola || [],
+    pilihan: soal.pilihan || [],
+    kunci: soal.tipe === "pilihan-ganda" ? soal.pilihan[soal.jawaban] : soal.jawaban,
+    petunjuk: soal.petunjuk || [],
+    jawabanSiswa: (() => { try { const j = isian.ambil(); return typeof j === "string" ? j : JSON.stringify(j); } catch (e) { return ""; } })(),
+  });
   if (latihan && soal.petunjuk && soal.petunjuk.length) {
-    petunjuk = kotakPetunjuk(soal.petunjuk);
+    petunjuk = kotakPetunjuk(soal.petunjuk, (dibuka) => {
+      if (dibuka >= soal.petunjuk.length && !tutor.firstChild) tutor.append(tombolTutor(konteksTutor));
+    });
   }
   // "cekAturan": false di konten mematikan alat ini, mis. untuk Fibonacci (tidak punya rumus suku ke-n sederhana).
   if (latihan && soal.pola && soal.cekAturan !== false && (soal.tipe === "isian-angka" || soal.tipe === "isian-rumus")) {
@@ -44,7 +57,7 @@ export function soalInteraktif(soal, opsi = {}) {
   aksi.append(tKirim);
   if (tLewati) aksi.append(tLewati);
 
-  if (petunjuk) wadah.append(petunjuk);
+  if (petunjuk) wadah.append(petunjuk, tutor);
   wadah.append(area, aksi);
 
   // Tombol Enter/"Selesai" di keyboard HP: pindah ke kotak berikutnya, atau kirim jawaban.

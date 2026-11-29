@@ -20,6 +20,10 @@ M7 dan M8 masih "Segera hadir" (gelombang 3, lihat `docs/AUDIT_KONTEN_MODUL.md`)
 
 ## Mulai Cepat
 
+**Paling mudah (Windows):** klik dua kali **`jalankan.bat`**. Server menyala dan browser terbuka ke http://127.0.0.1:5000. Biarkan jendela hitamnya tetap terbuka selama memakai PolaKu.
+
+Atau lewat terminal:
+
 ```bash
 cd aplikasi-pola-bilangan
 python -m venv .venv
@@ -38,6 +42,7 @@ Panduan memasang di HP, deploy, dan membuat APK ada di [docs/12-panduan-instalas
 | `python tools/validasi_konten.py` | Memeriksa konten terhadap aturan pedagogis |
 | `python tools/build_aset.py` | Memperbarui daftar aset offline sebelum deploy |
 | `python tools/analisis_data.py <folder>` | Mengolah data penelitian menjadi CSV + N-gain |
+| `copy .env.example .env` | (Opsional) aktifkan fitur AI Tanya PolaKu (Cloudflare Workers AI, gratis): isi `POLAKU_AI=1`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (lihat docs/12 §8) |
 | `python -m pytest` | Menjalankan semua pengujian (logika, konten, server, analisis, browser) |
 | `python tools/buat_ikon.py` | Membuat ulang ikon aplikasi |
 | `python tools/buat_ilustrasi.py` | Membuat ulang ilustrasi & ikon modul (jumlah noktah dihitung kode) |

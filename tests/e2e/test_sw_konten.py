@@ -140,3 +140,41 @@ def test_jaringan_lambat_memakai_cache_setelah_batas_waktu(situs, browser_tetap)
     assert lama < 6.5, f"konten harus muncul dari cache setelah ±3 detik, tetapi butuh {lama:.1f} detik"
     assert status_peta(page, "Pola dengan Selisih Tetap") == "buka"
     s["app"].detik = 0
+
+
+# ---------- Pembaruan KODE (JS) harus terlihat setelah satu kali muat ulang ----------
+TEKS_LAMA = "Siap belajar pola bilangan hari ini?"
+TEKS_BARU = "Siap belajar pola bilangan hari ini? (versi baru)"
+
+
+def _ubah_beranda(fe, dari, ke):
+    import time as _t
+    _t.sleep(1.2)   # pastikan waktu ubah berkas berbeda detik (server membandingkan per detik)
+    f = fe / "js" / "pages" / "beranda.js"
+    f.write_text(f.read_text(encoding="utf-8").replace(dari, ke), encoding="utf-8")
+    perbarui_sw(fe)
+
+
+def test_pembaruan_kode_terlihat_setelah_sekali_muat_ulang(situs, browser_tetap):
+    s, page = situs, browser_tetap.new_page()
+    siapkan_versi_lama(page, s)
+    page.goto(s["alamat"] + "/#/")
+    page.get_by_text(TEKS_LAMA).wait_for()
+    _ubah_beranda(s["fe"], TEKS_LAMA, TEKS_BARU)
+    page.reload()                                   # hanya satu kali; sisanya otomatis
+    page.get_by_text(TEKS_BARU).wait_for(timeout=15000)
+    assert page.evaluate("localStorage.getItem('polaku:nama')") == "Kiara"   # data siswa tetap
+
+
+def test_tidak_memuat_ulang_paksa_saat_siswa_sedang_bekerja(situs, browser_tetap):
+    s, page = situs, browser_tetap.new_page()
+    siapkan_versi_lama(page, s)
+    page.goto(s["alamat"] + "/#/")
+    page.get_by_text(TEKS_LAMA).wait_for()
+    _ubah_beranda(s["fe"], TEKS_LAMA, TEKS_BARU)
+    page.reload()
+    page.locator("main h1").first.wait_for()
+    page.mouse.click(5, 300)                        # siswa sudah menyentuh layar
+    page.evaluate("window.__penanda = 'sama'")
+    page.locator(".toast", has_text="Versi baru PolaKu sudah siap").wait_for(timeout=15000)
+    assert page.evaluate("window.__penanda || null") == "sama", "halaman tidak boleh dimuat ulang paksa"
