@@ -281,3 +281,59 @@ def test_aturan_chat_melarang_hasil_akhir_dan_istilah_deret():
     assert '"bilangan asli" (bukan "bilangan alam")' in ai.SISTEM_CHAT
     assert "JANGAN PERNAH membalas hanya dengan angka" in ai.SISTEM_CHAT
     assert '"barisan" untuk daftar suku' in ai.SISTEM_CHAT
+
+
+# ---------- hosting (Render): proxy, izin lintas situs, wsgi ----------
+def tanya(klien, ip):
+    return klien.post("/api/ai", json={"mode": "chat", "pesan": "apa itu pola?"}, headers={"X-Forwarded-For": f"{ip}, 10.0.0.1"})
+
+
+def test_di_balik_proxy_batas_dihitung_per_perangkat(tmp_path, monkeypatch):
+    monkeypatch.setenv("POLAKU_PROXY", "1")
+    k = klien_ai(tmp_path, DeepSeekPalsu(), batas=2)
+    assert [tanya(k, "1.1.1.1").status_code for _ in range(3)] == [200, 200, 429]
+    assert tanya(k, "2.2.2.2").status_code == 200          # siswa lain tidak ikut terkena batas
+
+
+def test_tanpa_mode_proxy_header_terusan_diabaikan(tmp_path, monkeypatch):
+    monkeypatch.delenv("POLAKU_PROXY", raising=False)
+    k = klien_ai(tmp_path, DeepSeekPalsu(), batas=2)
+    kode = [tanya(k, ip).status_code for ip in ("1.1.1.1", "2.2.2.2", "3.3.3.3")]
+    assert kode == [200, 200, 429]                          # header palsu tidak bisa dipakai menghindari batas
+
+
+def test_izin_lintas_situs_hanya_untuk_asal_terdaftar(tmp_path, monkeypatch):
+    monkeypatch.setenv("POLAKU_ASAL_DIIZINKAN", "https://shofwatunnida.github.io/")
+    k = klien_ai(tmp_path, DeepSeekPalsu())
+    asal = "https://shofwatunnida.github.io"
+    r = k.get("/api/status", headers={"Origin": asal})
+    assert r.headers["Access-Control-Allow-Origin"] == asal and r.json["aiAktif"] is True
+    pra = k.options("/api/ai", headers={"Origin": asal, "Access-Control-Request-Method": "POST",
+                                        "Access-Control-Request-Headers": "content-type"})
+    assert pra.status_code == 200 and "Content-Type" in pra.headers["Access-Control-Allow-Headers"]
+    r = k.post("/api/ai", json={"mode": "chat", "pesan": "halo"}, headers={"Origin": asal})
+    assert r.status_code == 200 and r.headers["Access-Control-Allow-Origin"] == asal
+    assert "Access-Control-Allow-Origin" not in k.get("/api/status", headers={"Origin": "https://jahat.example"}).headers
+    assert "Access-Control-Allow-Origin" not in k.post("/api/penelitian", json={}, headers={"Origin": asal}).headers
+
+
+def test_tanpa_daftar_asal_tidak_ada_izin_lintas_situs(tmp_path, monkeypatch):
+    monkeypatch.delenv("POLAKU_ASAL_DIIZINKAN", raising=False)
+    k = klien_ai(tmp_path, DeepSeekPalsu())
+    assert "Access-Control-Allow-Origin" not in k.get("/api/status", headers={"Origin": "https://shofwatunnida.github.io"}).headers
+
+
+def test_wsgi_dan_render_yaml_tanpa_rahasia(monkeypatch):
+    import importlib
+    from conftest import FRONTEND
+    akar = FRONTEND.parent
+    for kunci in ("POLAKU_AI", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "DEEPSEEK_API_KEY"):
+        monkeypatch.setenv(kunci, "")   # jangan memakai .env laptop
+    monkeypatch.setattr(ai, "muat_env", lambda *a, **k: None)
+    wsgi = importlib.import_module("server.wsgi")
+    assert wsgi.app.test_client().get("/api/status").json["aplikasi"] == "PolaKu"
+    teks = (akar / "render.yaml").read_text(encoding="utf-8")
+    assert "server.wsgi:app" in teks and "--workers 1" in teks
+    for kunci in ("CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"):
+        baris = teks[teks.index(f"key: {kunci}"):].splitlines()[1]
+        assert "sync: false" in baris, f"{kunci} harus diisi di dasbor Render, bukan di file"

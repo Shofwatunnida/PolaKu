@@ -47,6 +47,28 @@ def buat_app(penelitian_aktif: bool | None = None, folder_data: Path | None = No
     app.config["PENELITIAN_AKTIF"] = (os.environ.get("POLAKU_PENELITIAN") == "1") if penelitian_aktif is None else penelitian_aktif
     app.config["FOLDER_DATA"] = folder_data or (AKAR / "data" / "penelitian")
     versi = perbarui_sw(frontend)
+    # Hosting (mis. Render) meneruskan permintaan lewat proxy: IP siswa ada di X-Forwarded-For.
+    di_balik_proxy = os.environ.get("POLAKU_PROXY") == "1"
+    # Situs lain yang boleh memanggil /api/status & /api/ai (mis. https://shofwatunnida.github.io).
+    asal_diizinkan = {a.strip().rstrip("/") for a in os.environ.get("POLAKU_ASAL_DIIZINKAN", "").split(",") if a.strip()}
+
+    def ip_klien() -> str:
+        if di_balik_proxy:
+            terusan = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+            if terusan:
+                return terusan
+        return request.remote_addr or "?"
+
+    @app.after_request
+    def izin_lintas_situs(resp):
+        asal = request.headers.get("Origin", "")
+        if asal and asal in asal_diizinkan and request.path in ("/api/status", "/api/ai"):
+            resp.headers["Access-Control-Allow-Origin"] = asal
+            resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+            resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+            resp.headers["Access-Control-Max-Age"] = "600"
+            resp.headers["Vary"] = "Origin"
+        return resp
 
     @app.after_request
     def header_keamanan(resp):
@@ -72,7 +94,7 @@ def buat_app(penelitian_aktif: bool | None = None, folder_data: Path | None = No
         bersih, galat = ai.periksa_masukan(request.get_json(silent=True))
         if galat:
             return jsonify({"pesan": galat}), 400
-        if not pembatas_ai.izinkan(request.remote_addr or "?"):
+        if not pembatas_ai.izinkan(ip_klien()):
             return jsonify({"pesan": "Kamu sudah banyak bertanya. Istirahat sebentar, lalu coba lagi beberapa menit lagi ya."}), 429
         kuota_habis = "Kuota Tanya PolaKu untuk hari ini sudah habis. Coba lagi besok, ya. Kamu tetap bisa memakai petunjuk."
         if not batas_harian_ai.izinkan():

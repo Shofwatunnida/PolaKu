@@ -115,7 +115,7 @@ Aturan ini diturunkan dari Teori Beban Kognitif dan temuan wawancara. Kalau ada 
 
 **Aturan fitur AI** (penyedia bawaan Cloudflare Workers AI, pilihan DeepSeek; diuji di `tests/test_ai.py` dan `tests/e2e/test_ai_e2e.py`):
 
-29. Kredensial **hanya** di `.env` server (`CLOUDFLARE_ACCOUNT_ID`/`CLOUDFLARE_API_TOKEN` atau `DEEPSEEK_API_KEY`), tidak pernah di `frontend/`, di git, atau di log. Browser hanya memanggil `/api/ai`.
+29. Kredensial **hanya** di `.env` server (`CLOUDFLARE_ACCOUNT_ID`/`CLOUDFLARE_API_TOKEN` atau `DEEPSEEK_API_KEY`), tidak pernah di `frontend/`, di git, atau di log. Browser hanya memanggil `/api/ai`. Di hosting (Render, `render.yaml` + `server/wsgi.py`) kredensial diisi di dasbor (`sync: false`). GitHub Pages memanggil server dari `<meta name="polaku-server">` hanya bila dibuka dari `*.github.io`; asalnya harus ada di `POLAKU_ASAL_DIIZINKAN`.
 30. Fitur AI mati secara bawaan (`POLAKU_AI=1` + kredensial wajib). Tanpa itu, tidak ada tombol atau kartu AI. Jangan menambahkan penyedia yang ketentuannya melarang pengguna di bawah 18 tahun (mis. Gemini API).
 31. **Tidak ada AI di kuis, Tes Awal, dan Tes Akhir.** Tombol Tanya mengambang (`aturTombolMengambang` di `ai.js`) tampil di semua halaman lain dan disembunyikan di sana. Tutor di dalam soal latihan baru muncul setelah semua petunjuk bawaan dibuka.
 32. Jangan mengirim nama, kode siswa, atau progres ke AI. Server hanya meneruskan kolom soal yang diizinkan (`periksa_masukan`).

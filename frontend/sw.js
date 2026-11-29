@@ -3,7 +3,7 @@
 // (dijalankan juga otomatis saat server Flask dinyalakan). Jangan diedit manual.
 
 // <<ASET-MULAI>>
-const VERSI = "191b31e4b029";
+const VERSI = "84d2a478e146";
 const ASET = [
   "./",
   "css/style.css",

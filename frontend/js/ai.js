@@ -8,9 +8,18 @@ import { namaAktif } from "./nama.js";
 
 let statusCache = null;
 
+// Di GitHub Pages (statis) tidak ada /api: pakai server PolaKu dari <meta name="polaku-server">.
+// Di tempat lain (laptop, Render) API selalu di alamat yang sama dengan halaman.
+function serverJauh() {
+  const meta = document.querySelector('meta[name="polaku-server"]');
+  const alamat = ((meta && meta.content) || "").trim().replace(/\/+$/, "");
+  return alamat && /\.github\.io$/.test(location.hostname) ? alamat : "";
+}
+const jalurApi = (jalur) => (serverJauh() ? `${serverJauh()}/${jalur}` : jalur);
+
 export function statusAI() {
   if (!statusCache) {
-    statusCache = fetch("api/status", { cache: "no-store" })
+    statusCache = fetch(jalurApi("api/status"), { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : {}))
       .then((d) => !!d.aiAktif)
       .catch(() => false);
@@ -28,7 +37,7 @@ export function samarkanNama(teks, nama = namaAktif()) {
 async function kirim(data) {
   let res;
   try {
-    res = await fetch("api/ai", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    res = await fetch(jalurApi("api/ai"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
   } catch (e) {
     throw new Error("Tidak bisa terhubung. Pastikan ada internet, atau buka petunjuk.");
   }
@@ -109,14 +118,22 @@ let panelChat = null;
 // Alasan AI tidak tersedia (diperiksa ulang setiap kali lembar dibuka, tanpa cache).
 async function alasanTidakTersedia() {
   if (!navigator.onLine) return "Perangkat sedang offline. Fitur Tanya PolaKu butuh internet.";
+  if (/\.github\.io$/.test(location.hostname) && !serverJauh()) {
+    return "Versi GitHub Pages ini belum disambungkan ke server PolaKu, jadi fitur AI belum bisa dipakai di sini.";
+  }
+  const henti = new AbortController();
+  const batas = setTimeout(() => henti.abort(), 75000);   // server gratis bisa butuh ±1 menit untuk "bangun"
   try {
-    const r = await fetch("api/status", { cache: "no-store" });
+    const r = await fetch(jalurApi("api/status"), { cache: "no-store", signal: henti.signal });
     if (!r.ok) throw new Error();
     const d = await r.json();
     if (!d.aiAktif) return "Fitur AI belum diaktifkan di server. Guru/peneliti perlu mengisi file .env (lihat docs/12 bagian 8), lalu menyalakan ulang server.";
     return null;
   } catch (e) {
+    if (serverJauh()) return "Server PolaKu sedang tidak bisa dihubungi. Tunggu sebentar, lalu tutup dan buka lagi tombol Tanya.";
     return "Server PolaKu tidak sedang berjalan. Nyalakan dengan klik dua kali jalankan.bat dan biarkan jendelanya terbuka, lalu muat ulang halaman ini.";
+  } finally {
+    clearTimeout(batas);
   }
 }
 
@@ -130,6 +147,10 @@ function tutupLembar() {
 async function bukaLembar() {
   lembar.hidden = false;
   fab.setAttribute("aria-expanded", "true");
+  if (!panelChat) {
+    isiLembar.replaceChildren(h("p", { class: "kecil lembar-memuat", role: "status" },
+      "Menghubungkan ke PolaKu… Jika server baru bangun, ini bisa sampai 1 menit."));
+  }
   const alasan = await alasanTidakTersedia();
   if (alasan) {
     panelChat = null;

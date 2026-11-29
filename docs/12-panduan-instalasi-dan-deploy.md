@@ -54,6 +54,8 @@ alamat aplikasi ke siswa lewat WhatsApp atau kode QR.
 ## 3. Deploy (agar bisa diakses semua siswa lewat HTTPS)
 
 ### Pilihan A: Hosting statis gratis (paling mudah, disarankan)
+Repo ini sudah punya workflow `.github/workflows/pages.yml`: setelah *Settings → Pages → Source: GitHub Actions*, setiap push ke `main` otomatis menerbitkan `frontend/`.
+
 Aplikasi siswa **tidak membutuhkan server Python**. Folder `frontend/` bisa langsung di-hosting.
 
 1. Jalankan validasi dan perbarui daftar aset offline:
@@ -73,7 +75,7 @@ tombol **Unduh data** di halaman Tentang.
 ### Pilihan B: Server Python (jika ingin menerima data penelitian otomatis)
 Deploy `server/app.py` ke hosting Python yang menyediakan HTTPS, misalnya **PythonAnywhere** atau **Render**.
 
-- Perintah start: `python server/app.py --host 0.0.0.0` (port mengikuti variabel `PORT`).
+- Perintah start: `python server/app.py --host 0.0.0.0` (port mengikuti variabel `PORT`), atau di Render: lihat bagian 8 ("Memasang server AI secara online").
 - Aktifkan penerimaan data: set variabel lingkungan `POLAKU_PENELITIAN=1`.
 - Data masuk ke folder `data/penelitian/` sebagai file JSON per siswa (hanya kode siswa, tanpa nama).
 - Matikan lagi (`POLAKU_PENELITIAN=0`) setelah pengambilan data selesai.
@@ -160,10 +162,26 @@ Tidak ada AI di **Kuis, Tes Awal, dan Tes Akhir**, supaya hasil penilaian tetap 
 
 ### Penting
 - **Jangan pernah** menaruh token di file `frontend/` atau mengirimkannya lewat chat/WhatsApp. File `.env` sudah dikecualikan dari git.
-- Fitur ini hanya berjalan dengan **server Python** (pilihan B), butuh internet, dan tidak tersedia saat offline atau di hosting statis.
+- Fitur ini hanya berjalan dengan **server Python** (pilihan B atau Render di bawah) dan butuh internet. Versi GitHub Pages bisa memakainya jika disambungkan ke server Render.
 - Jawaban AI bisa keliru. Aplikasi menampilkan pengingat ini kepada siswa.
 - Gemini API **tidak dipakai**, karena ketentuannya melarang pemakaian di aplikasi yang kemungkinan diakses pengguna di bawah 18 tahun.
 - Baca `docs/10-etika-dan-privasi.md` §5 sebelum memakainya bersama siswa.
+
+### Memasang server AI secara online (Render, gratis)
+Repo sudah berisi `render.yaml`, `server/wsgi.py`, dan `requirements-hosting.txt`.
+
+1. Masuk ke **dashboard.render.com** dengan akun GitHub, lalu pilih **New → Blueprint** dan repo `shofwatunnida.github.io`.
+2. Render meminta dua nilai rahasia: **CLOUDFLARE_ACCOUNT_ID** dan **CLOUDFLARE_API_TOKEN**. Salin dari file `.env` di laptop. Jangan menulisnya di file mana pun di repo.
+3. Klik **Apply** dan tunggu 2–5 menit. Alamatnya mirip `https://polaku.onrender.com` (bisa berakhiran lain bila nama sudah dipakai).
+4. Cek `https://<alamat>/api/status`: harus berisi `"aiAktif": true`.
+5. Agar link GitHub Pages juga memakai AI, isi `content` pada `<meta name="polaku-server">` di `frontend/index.html` dengan alamat Render, lalu push.
+   Alamat GitHub Pages sudah diizinkan lewat `POLAKU_ASAL_DIIZINKAN` di `render.yaml`.
+
+Catatan paket gratis Render:
+- Server **tidur setelah ±15 menit tanpa pengunjung**. Pertanyaan pertama setelahnya bisa butuh ±1 menit. Aplikasi menampilkan pesan "Menghubungkan…".
+- Batas pertanyaan disimpan di memori, jadi ikut ter-reset saat server tidur/bangun. Batas harian Cloudflare (10.000 Neurons) tetap berlaku di sisi Cloudflare.
+- Disk terhapus setiap kali server dinyalakan ulang, jadi **data penelitian tidak diaktifkan** di Render. Kumpulkan data lewat tombol **Unduh data**.
+- Batas per perangkat memakai IP dari header `X-Forwarded-For` (`POLAKU_PROXY=1`). Header ini bisa dipalsukan, tetapi batas harian tetap melindungi kuota.
 
 ### Hasil uji langsung (27 November 2026, Cloudflare Workers AI, Llama 3.3 70B)
 Diuji dengan soal M2 dan pertanyaan buatan (tanpa data siswa). Waktu jawab 1–8 detik.

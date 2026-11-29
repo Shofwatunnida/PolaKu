@@ -162,3 +162,62 @@ def test_tombol_mengambang_menjelaskan_jika_ai_mati(halaman, alamat):  # noqa: F
     assert page.locator(".fab-tanya").is_visible()                 # tetap tampil walau AI mati
     page.locator(".fab-tanya").click()
     page.get_by_text("Fitur AI belum diaktifkan di server").wait_for()
+
+
+# ---------- GitHub Pages (statis) memakai server PolaKu di hosting lain ----------
+PAGES = "https://shofwatunnida.github.io"
+SERVER = "https://polaku-uji.onrender.com"
+
+
+def test_github_pages_memakai_server_hosting(pw, peramban, tmp_path, monkeypatch):  # noqa: F811
+    """Halaman dari *.github.io memanggil /api di server dari <meta name="polaku-server">.
+    Catatan: Playwright melonggarkan CORS untuk respons yang dicegat (route.fulfill), jadi izin CORS
+    diperiksa dari header balasan server di sini dan di tests/test_ai.py, bukan oleh browser."""
+    import mimetypes
+    from server.app import FRONTEND
+
+    monkeypatch.setenv("POLAKU_ASAL_DIIZINKAN", PAGES)
+    palsu = DeepSeekPalsu()
+    klien = buat_app(penelitian_aktif=False, folder_data=tmp_path, ai_pemanggil=palsu,
+                     ai_konfig=ai.KonfigurasiAI(aktif=True, kunci="sk-uji")).test_client()
+    asal_api = []
+
+    def layani_pages(route):
+        jalur = route.request.url[len(PAGES):].split("#")[0].split("?")[0].lstrip("/") or "index.html"
+        berkas = FRONTEND / jalur
+        if "api/" in jalur or not berkas.is_file():
+            return route.fulfill(status=404, body="")   # GitHub Pages tidak punya /api
+        isi = berkas.read_bytes()
+        if jalur == "index.html":
+            isi = isi.replace(b'name="polaku-server" content=""', f'name="polaku-server" content="{SERVER}/"'.encode())
+        route.fulfill(status=200, body=isi, content_type=mimetypes.guess_type(jalur)[0] or "application/octet-stream")
+
+    def layani_server(route):
+        req = route.request
+        r = klien.open(req.url[len(SERVER):], method=req.method, data=req.post_data,
+                       headers={k: v for k, v in req.headers.items() if k.lower() in ("origin", "content-type")})
+        asal_api.append((req.method, req.headers.get("origin"), r.headers.get("Access-Control-Allow-Origin")))
+        route.fulfill(status=r.status_code, body=r.data, headers=dict(r.headers))
+
+    mesin, desk = PERANGKAT["android-390"]
+    ctx = peramban(mesin).new_context(**desk, locale="id-ID", service_workers="block")
+    ctx.add_init_script("try { localStorage.setItem('polaku:nama', 'Kiara'); } catch (e) {}")
+    ctx.route(PAGES + "/**", layani_pages)
+    ctx.route(SERVER + "/**", layani_server)
+    page = ctx.new_page()
+    galat = []
+    page.on("pageerror", lambda e: galat.append(str(e)))
+    try:
+        page.goto(PAGES + "/#/peta")
+        page.locator("main h1").first.wait_for()
+        page.locator(".fab-tanya").click()
+        lembar = page.locator(".lembar-tanya")
+        lembar.locator(".obrolan-isian").fill("apa itu selisih?")
+        lembar.get_by_role("button", name="Kirim", exact=True).click()
+        page.get_by_text("Coba hitung dulu lompatan dari 5 ke 8").wait_for()
+        assert palsu.diterima, "pertanyaan harus sampai ke server hosting"
+        post = [x for x in asal_api if x[0] == "POST"]
+        assert post and all(asal == PAGES and izin == PAGES for _, asal, izin in post), asal_api
+    finally:
+        ctx.close()
+    assert galat == [], galat
