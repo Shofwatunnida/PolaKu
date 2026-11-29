@@ -28,7 +28,7 @@ Atau lewat terminal:
 cd aplikasi-pola-bilangan
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # server + alat uji (requirements.txt = server saja)
 python server/app.py            # buka http://localhost:5000
 ```
 

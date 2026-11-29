@@ -29,7 +29,7 @@ Frontend harus tetap bisa di-hosting statis (tanpa server Python); fitur yang bu
 
 ```bash
 python -m venv .venv && .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # server + alat uji (requirements.txt = server saja)
 python server/app.py                  # http://localhost:5000  (--host 0.0.0.0 untuk akses dari HP di Wi-Fi yang sama)
 python tools/validasi_konten.py       # WAJIB setelah mengubah konten (juga cek duplikat & tumpang tindih dengan Tes Awal/Akhir)
 python tools/buat_kunci_rubrik.py     # WAJIB setelah mengubah konten: perbarui docs/13
@@ -115,7 +115,7 @@ Aturan ini diturunkan dari Teori Beban Kognitif dan temuan wawancara. Kalau ada 
 
 **Aturan fitur AI** (penyedia bawaan Cloudflare Workers AI, pilihan DeepSeek; diuji di `tests/test_ai.py` dan `tests/e2e/test_ai_e2e.py`):
 
-29. Kredensial **hanya** di `.env` server (`CLOUDFLARE_ACCOUNT_ID`/`CLOUDFLARE_API_TOKEN` atau `DEEPSEEK_API_KEY`), tidak pernah di `frontend/`, di git, atau di log. Browser hanya memanggil `/api/ai`. Di hosting (Render, `render.yaml` + `server/wsgi.py`) kredensial diisi di dasbor (`sync: false`). GitHub Pages memanggil server dari `<meta name="polaku-server">` hanya bila dibuka dari `*.github.io`; asalnya harus ada di `POLAKU_ASAL_DIIZINKAN`.
+29. Kredensial **hanya** di `.env` server (`CLOUDFLARE_ACCOUNT_ID`/`CLOUDFLARE_API_TOKEN` atau `DEEPSEEK_API_KEY`), tidak pernah di `frontend/`, di git, atau di log. Browser hanya memanggil `/api/ai`. Di hosting (Vercel: `vercel.json` + `api/index.py` + `server/wsgi.py`) kredensial diisi di dasbor Environment Variables. GitHub Pages memanggil server dari `<meta name="polaku-server">` hanya bila dibuka dari `*.github.io`; asalnya harus ada di `POLAKU_ASAL_DIIZINKAN`.
 30. Fitur AI mati secara bawaan (`POLAKU_AI=1` + kredensial wajib). Tanpa itu, tidak ada tombol atau kartu AI. Jangan menambahkan penyedia yang ketentuannya melarang pengguna di bawah 18 tahun (mis. Gemini API).
 31. **Tidak ada AI di kuis, Tes Awal, dan Tes Akhir.** Tombol Tanya mengambang (`aturTombolMengambang` di `ai.js`) tampil di semua halaman lain dan disembunyikan di sana. Tutor di dalam soal latihan baru muncul setelah semua petunjuk bawaan dibuka.
 32. Jangan mengirim nama, kode siswa, atau progres ke AI. Server hanya meneruskan kolom soal yang diizinkan (`periksa_masukan`).

@@ -62,7 +62,8 @@ aplikasi-pola-bilangan/
 ├─ server/app.py
 ├─ tools/                          # validasi_konten, build_aset, analisis_data, buat_ikon
 ├─ tests/                          # pytest + e2e (Playwright)
-└─ requirements.txt
+├─ requirements.txt        # server (Flask)
+└─ requirements-dev.txt    # + alat uji
 ```
 
 ## 4. Model Konten (JSON)

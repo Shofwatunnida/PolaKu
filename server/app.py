@@ -46,8 +46,13 @@ def buat_app(penelitian_aktif: bool | None = None, folder_data: Path | None = No
     app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024  # 2 MB per kiriman
     app.config["PENELITIAN_AKTIF"] = (os.environ.get("POLAKU_PENELITIAN") == "1") if penelitian_aktif is None else penelitian_aktif
     app.config["FOLDER_DATA"] = folder_data or (AKAR / "data" / "penelitian")
-    versi = perbarui_sw(frontend)
-    # Hosting (mis. Render) meneruskan permintaan lewat proxy: IP siswa ada di X-Forwarded-For.
+    try:
+        versi = perbarui_sw(frontend)
+    except OSError:
+        # Hosting serverless (Vercel): sistem file baca-saja dan frontend/ disajikan terpisah.
+        # sw.js sudah diperbarui sebelum di-commit, jadi cukup lewati.
+        versi = "hosting"
+    # Hosting (mis. Vercel) meneruskan permintaan lewat proxy: IP siswa ada di X-Forwarded-For.
     di_balik_proxy = os.environ.get("POLAKU_PROXY") == "1"
     # Situs lain yang boleh memanggil /api/status & /api/ai (mis. https://shofwatunnida.github.io).
     asal_diizinkan = {a.strip().rstrip("/") for a in os.environ.get("POLAKU_ASAL_DIIZINKAN", "").split(",") if a.strip()}

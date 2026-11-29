@@ -283,7 +283,7 @@ def test_aturan_chat_melarang_hasil_akhir_dan_istilah_deret():
     assert '"barisan" untuk daftar suku' in ai.SISTEM_CHAT
 
 
-# ---------- hosting (Render): proxy, izin lintas situs, wsgi ----------
+# ---------- hosting (Vercel): proxy, izin lintas situs, wsgi ----------
 def tanya(klien, ip):
     return klien.post("/api/ai", json={"mode": "chat", "pesan": "apa itu pola?"}, headers={"X-Forwarded-For": f"{ip}, 10.0.0.1"})
 
@@ -323,7 +323,7 @@ def test_tanpa_daftar_asal_tidak_ada_izin_lintas_situs(tmp_path, monkeypatch):
     assert "Access-Control-Allow-Origin" not in k.get("/api/status", headers={"Origin": "https://shofwatunnida.github.io"}).headers
 
 
-def test_wsgi_dan_render_yaml_tanpa_rahasia(monkeypatch):
+def test_wsgi_dan_vercel(monkeypatch):
     import importlib
     from conftest import FRONTEND
     akar = FRONTEND.parent
@@ -332,8 +332,21 @@ def test_wsgi_dan_render_yaml_tanpa_rahasia(monkeypatch):
     monkeypatch.setattr(ai, "muat_env", lambda *a, **k: None)
     wsgi = importlib.import_module("server.wsgi")
     assert wsgi.app.test_client().get("/api/status").json["aplikasi"] == "PolaKu"
-    teks = (akar / "render.yaml").read_text(encoding="utf-8")
-    assert "server.wsgi:app" in teks and "--workers 1" in teks
-    for kunci in ("CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"):
-        baris = teks[teks.index(f"key: {kunci}"):].splitlines()[1]
-        assert "sync: false" in baris, f"{kunci} harus diisi di dasbor Render, bukan di file"
+    assert "from server.wsgi import app" in (akar / "api" / "index.py").read_text(encoding="utf-8")
+    v = json.loads((akar / "vercel.json").read_text(encoding="utf-8"))
+    assert v["outputDirectory"] == "frontend"
+    assert {"source": "/api/:jalur*", "destination": "/api/index"} in v["rewrites"]
+    sw = next(x for x in v["headers"] if x["source"] == "/sw.js")["headers"]
+    assert {"key": "Cache-Control", "value": "no-cache"} in sw
+    teks = (akar / "vercel.json").read_text(encoding="utf-8") + (akar / "requirements.txt").read_text(encoding="utf-8")
+    assert "TOKEN" not in teks and "playwright" not in teks     # tanpa rahasia; paket hosting ringan
+
+
+def test_server_tetap_jalan_di_sistem_file_baca_saja(tmp_path, monkeypatch):
+    import server.app as modul
+
+    def gagal(*a, **k):
+        raise PermissionError("read-only file system")
+    monkeypatch.setattr(modul, "perbarui_sw", gagal)
+    k = modul.buat_app(penelitian_aktif=False, folder_data=tmp_path).test_client()
+    assert k.get("/api/status").status_code == 200

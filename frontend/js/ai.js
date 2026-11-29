@@ -9,7 +9,7 @@ import { namaAktif } from "./nama.js";
 let statusCache = null;
 
 // Di GitHub Pages (statis) tidak ada /api: pakai server PolaKu dari <meta name="polaku-server">.
-// Di tempat lain (laptop, Render) API selalu di alamat yang sama dengan halaman.
+// Di tempat lain (laptop, Vercel) API selalu di alamat yang sama dengan halaman.
 function serverJauh() {
   const meta = document.querySelector('meta[name="polaku-server"]');
   const alamat = ((meta && meta.content) || "").trim().replace(/\/+$/, "");

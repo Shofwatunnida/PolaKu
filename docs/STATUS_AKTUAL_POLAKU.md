@@ -188,7 +188,7 @@ python server/app.py            # http://localhost:5000
 Terverifikasi saat audit: server menyala, mencetak alamat lokal dan alamat Wi-Fi, semua aset tersaji, dan validator konten lulus.
 
 Catatan:
-- Lingkungan `.venv` sudah berisi Flask, pytest, mini-racer, Playwright, dan WebKit. Di komputer lain perlu `pip install -r requirements.txt` (dan `python -m playwright install webkit` untuk uji iPhone).
+- Lingkungan `.venv` sudah berisi Flask, pytest, mini-racer, Playwright, dan WebKit. Di komputer lain perlu `pip install -r requirements-dev.txt` (dan `python -m playwright install webkit` untuk uji iPhone).
 - Server memakai **server pengembangan Flask** (muncul peringatan "Do not use it in a production deployment"). Ini cukup untuk uji coba, tetapi kurang tepat untuk deploy jangka panjang (lihat masalah M5).
 
 ---

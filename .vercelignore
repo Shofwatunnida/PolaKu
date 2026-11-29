@@ -1,0 +1,10 @@
+# Tidak perlu diunggah ke Vercel
+.venv/
+tests/
+docs/
+data/
+hasil-analisis/
+.env
+.env.*
+!.env.example
+log-server.txt

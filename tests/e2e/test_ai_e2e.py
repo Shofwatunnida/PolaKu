@@ -166,7 +166,7 @@ def test_tombol_mengambang_menjelaskan_jika_ai_mati(halaman, alamat):  # noqa: F
 
 # ---------- GitHub Pages (statis) memakai server PolaKu di hosting lain ----------
 PAGES = "https://shofwatunnida.github.io"
-SERVER = "https://polaku-uji.onrender.com"
+SERVER = "https://polaku-uji.vercel.app"
 
 
 def test_github_pages_memakai_server_hosting(pw, peramban, tmp_path, monkeypatch):  # noqa: F811

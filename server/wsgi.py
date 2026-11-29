@@ -1,9 +1,8 @@
-"""Titik masuk untuk hosting (gunicorn), mis. Render:
+"""Titik masuk server PolaKu untuk hosting (WSGI). Dipakai Vercel lewat api/index.py.
 
-    gunicorn --workers 1 --threads 8 --bind 0.0.0.0:$PORT server.wsgi:app
-
-Pakai SATU worker: batas pertanyaan (per perangkat & per hari) disimpan di memori proses.
 Kredensial diambil dari variabel lingkungan yang diisi di dasbor hosting (bukan dari git).
+Catatan: batas pertanyaan (per perangkat & per hari) disimpan di memori proses, jadi di hosting
+serverless batas ini hanya perkiraan; batas kuota harian Cloudflare tetap berlaku di sisi Cloudflare.
 """
 from __future__ import annotations
 
