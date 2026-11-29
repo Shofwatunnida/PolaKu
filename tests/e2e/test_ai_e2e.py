@@ -174,6 +174,7 @@ def test_github_pages_memakai_server_hosting(pw, peramban, tmp_path, monkeypatch
     Catatan: Playwright melonggarkan CORS untuk respons yang dicegat (route.fulfill), jadi izin CORS
     diperiksa dari header balasan server di sini dan di tests/test_ai.py, bukan oleh browser."""
     import mimetypes
+    import re
     from server.app import FRONTEND
 
     monkeypatch.setenv("POLAKU_ASAL_DIIZINKAN", PAGES)
@@ -189,7 +190,8 @@ def test_github_pages_memakai_server_hosting(pw, peramban, tmp_path, monkeypatch
             return route.fulfill(status=404, body="")   # GitHub Pages tidak punya /api
         isi = berkas.read_bytes()
         if jalur == "index.html":
-            isi = isi.replace(b'name="polaku-server" content=""', f'name="polaku-server" content="{SERVER}/"'.encode())
+            isi = re.sub(rb'name="polaku-server" content="[^"]*"', f'name="polaku-server" content="{SERVER}/"'.encode(), isi)
+            assert SERVER.encode() in isi
         route.fulfill(status=200, body=isi, content_type=mimetypes.guess_type(jalur)[0] or "application/octet-stream")
 
     def layani_server(route):
